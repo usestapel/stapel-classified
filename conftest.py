@@ -253,14 +253,17 @@ def pytest_configure(config):
         )
         # The beat schedule a generated host writes into its settings
         # (moderation.W004 and stapel_search.W003 fire on an absent one since
-        # moderation 0.8.4 / search 0.18.2). Built after configure() because
-        # both helpers read their cadences from settings.
+        # moderation 0.8.4 / search 0.18.2; stapel_core.cdn.W001 on a schedule
+        # without the CDN claim reconcile). Built after configure() because
+        # the helpers read their cadences from settings.
+        from stapel_core.django.cdn.tasks import get_cdn_claims_beat_schedule
         from stapel_moderation.beat import get_moderation_beat_schedule
         from stapel_search.tasks import get_search_beat_schedule
 
         settings.CELERY_BEAT_SCHEDULE = {
             **get_moderation_beat_schedule(),
             **get_search_beat_schedule(),
+            **get_cdn_claims_beat_schedule(),
         }
 
         import django

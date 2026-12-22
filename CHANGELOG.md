@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- The test harness schedules stapel-core's CDN claim reconcile
+  (`get_cdn_claims_beat_schedule()`), and `MODULE.md` states the beat schedule
+  a hand-written host owes.
+- Contract regenerated: `docs/errors.json` carries the current stapel-core
+  error catalog.
+
 ## [0.11.1] — 2026-10-22
 
 Patch. **The preset's INSTALLED_APPS follow the order a generated project

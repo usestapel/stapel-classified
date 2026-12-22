@@ -512,6 +512,28 @@ the preset's own URLconf, so a mount that drifts fails here.
 
 ## Host actions this composite does not take
 
+- **`CELERY_BEAT_SCHEDULE`** — the composite ships no beat helper and the preset
+  carries none: each member owns its own, and a generated project gets them
+  written into its settings. A hand-written host that runs beat adds them:
+
+  ```python
+  from stapel_core.django.cdn.tasks import get_cdn_claims_beat_schedule
+  from stapel_core.django.taskstore.beat import get_taskstore_beat_schedule
+  from stapel_moderation.beat import get_moderation_beat_schedule
+  from stapel_search.tasks import get_search_beat_schedule
+
+  CELERY_BEAT_SCHEDULE = {
+      **get_taskstore_beat_schedule(),
+      **get_moderation_beat_schedule(),
+      **get_search_beat_schedule(),
+      **get_cdn_claims_beat_schedule(),
+  }
+  ```
+
+  The claim reconcile re-asserts the media the members' rows hold
+  (`stapel_core.cdn.W001`). Without Celery, run
+  `manage.py cdn_claims_sync --since 72h` daily and
+  `manage.py cdn_claims_sync` weekly from cron.
 - **`STAPEL_ACCESS["ROLES"]`** — see `RECOMMENDED_ACCESS_ROLES` above.
 - **`STAPEL_GDPR["DATA_OWNERS"]`** — add `"moderation"` (and bump
   `DATA_OWNERS_VERSION`) if you run stapel-gdpr; moderation stores complaint
