@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Breaking for deployments: dependency floors raised** to the first sibling
+  releases that claim CDN refs — `stapel-core>=0.105.1`,
+  `stapel-categories>=0.26.1`, `stapel-listings>=0.31.0`,
+  `stapel-chat>=0.18.0`, `stapel-moderation>=0.10.1`. Upgrade those together,
+  run migrations, then run `manage.py cdn_claims_sync` to claim the media
+  existing rows hold, and schedule the reconcile (`MODULE.md`, host actions).
 - The test harness schedules stapel-core's CDN claim reconcile
   (`get_cdn_claims_beat_schedule()`), and `MODULE.md` states the beat schedule
   a hand-written host owes.
