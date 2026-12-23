@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.12.0] — 2026-12-23
 
 - **Breaking for deployments: dependency floors raised** to sibling releases
   that claim CDN refs (with their follow-up fixes): `stapel-core>=0.105.1`,
