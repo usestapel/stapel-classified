@@ -14,31 +14,48 @@
 
 ### Upgrade (hosts running the CDN)
 
+The pause → sync twice → full audit sequence was run on a multi-service test
+deployment. The package upgrade with exactly these floors was not rehearsed
+there; the order is the one the sibling releases document.
+
 The CDN sweep deletes uploads nobody claimed. Follow this order; media it has
 already reaped cannot be restored.
 
-1. Stop the collector: remove the sweep beat entry
-   (`stapel_cdn.tasks.sweep_unclaimed`, and any cron run of
-   `manage.py cdn_sweep_unclaimed`), or set
+1. Stop the collector: remove the sweep beat entry `cdn-sweep-unclaimed`
+   (task `stapel_cdn.tasks.sweep_unclaimed`, shipped by
+   `get_cdn_beat_schedule()`) and any cron run of
+   `manage.py cdn_sweep_unclaimed`, or set
    `STAPEL_CDN["UNCLAIMED_TTL_HOURS"]` far above the age of the oldest at-risk
-   upload.
+   upload. The change must reach the process that runs the sweep (the worker),
+   not only the config files: a container's environment is fixed when it is
+   created, so recreate the worker and beat and verify the value inside the
+   running process.
 2. Upgrade the five packages together. A host that mounts stapel-profiles
    (optional here) must also be on `stapel-profiles>=0.24.0`, which claims
    avatars.
 3. Migrate.
 4. `manage.py cdn_claims_sync`, in every service that holds claim models.
+   Order between services does not matter; a service with no claim models
+   reports zero claims and `measured: true`.
 5. Run it again: it must report `added: 0`. A run that prints `unmeasured`
-   (`cdn.refs_sync` not reachable) proves nothing.
-6. `manage.py cdn_claims_audit`: no hits except fields you exempt by name
-   (`CDN_EXEMPT_FIELDS` / `STAPEL_CDN_CLAIMS["EXEMPT_FIELDS"]`). It reads the
-   most recent 500 rows per model; raise `--sample` to cover older data.
+   (`cdn.refs_sync` not reachable) proves nothing. A scripted gate reads
+   `cdn_claims_sync --json`: top-level `measured` must be `true` and
+   `totals.added` must be `0`.
+6. Run `manage.py cdn_claims_audit` as a full pass, with `--sample` above the
+   row count of the largest table: the default reads only the most recent 500
+   rows per model, which is not enough before restoring the sweep. It must
+   report no hits except fields you exempt by name (`CDN_EXEMPT_FIELDS` /
+   `STAPEL_CDN_CLAIMS["EXEMPT_FIELDS"]`). A host that mounts stapel-agent gets
+   hits on its prompt-log text fields until it runs a stapel-agent release
+   newer than 0.42.1 that declares them exempt; until then exempt them by name.
 7. Only then restore the sweep.
 8. Schedule the claims reconcile (`get_cdn_claims_beat_schedule()`, see
    `MODULE.md`, "Host actions this composite does not take").
 
 `manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` is informational:
-freshly abandoned uploads are normally listed. If you stopped the collector by
-raising the TTL, the raised value applies to this probe too.
+freshly abandoned uploads are normally listed. Run it in the process that runs
+the sweep, because it uses that process's TTL; a TTL you raised to stop the
+collector applies to the probe too.
 
 ## [0.11.1] — 2026-10-22
 
