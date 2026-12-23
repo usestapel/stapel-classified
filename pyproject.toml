@@ -132,9 +132,9 @@ classifiers = [
 # The comments below record WHY each FLOOR is where it is; the upper bounds
 # they argue about are gone.
 dependencies = [
-    # The floors of core, categories, listings, moderation and chat are the
-    # first releases that claim the CDN refs their rows hold: unclaimed media
-    # is reaped 48 h after upload.
+    # The floors of core, categories, listings, moderation and chat are
+    # releases that claim the CDN refs their rows hold (with their follow-up
+    # fixes): unclaimed media is reaped 48 h after upload.
     "stapel-core>=0.105.1,<1.0",
     # <0.7 with the floor at 0.6: stapel-attributes 0.6.0 adds the composite
     # `group` kind — one feature holding a list of ROWS of child feature

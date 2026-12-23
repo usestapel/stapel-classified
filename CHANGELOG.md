@@ -2,17 +2,43 @@
 
 ## [Unreleased]
 
-- **Breaking for deployments: dependency floors raised** to the first sibling
-  releases that claim CDN refs — `stapel-core>=0.105.1`,
+- **Breaking for deployments: dependency floors raised** to sibling releases
+  that claim CDN refs (with their follow-up fixes): `stapel-core>=0.105.1`,
   `stapel-categories>=0.26.1`, `stapel-listings>=0.31.0`,
-  `stapel-chat>=0.18.0`, `stapel-moderation>=0.10.1`. Upgrade those together,
-  run migrations, then run `manage.py cdn_claims_sync` to claim the media
-  existing rows hold, and schedule the reconcile (`MODULE.md`, host actions).
+  `stapel-chat>=0.18.0`, `stapel-moderation>=0.10.1`.
 - The test harness schedules stapel-core's CDN claim reconcile
-  (`get_cdn_claims_beat_schedule()`), and `MODULE.md` states the beat schedule
-  a hand-written host owes.
+  (`get_cdn_claims_beat_schedule()`), and `MODULE.md` and the README config
+  checklist state what a hand-written host schedules.
 - Contract regenerated: `docs/errors.json` carries the current stapel-core
   error catalog.
+
+### Upgrade (hosts running the CDN)
+
+The CDN sweep deletes uploads nobody claimed. Follow this order; media it has
+already reaped cannot be restored.
+
+1. Stop the collector: remove the sweep beat entry
+   (`stapel_cdn.tasks.sweep_unclaimed`, and any cron run of
+   `manage.py cdn_sweep_unclaimed`), or set
+   `STAPEL_CDN["UNCLAIMED_TTL_HOURS"]` far above the age of the oldest at-risk
+   upload.
+2. Upgrade the five packages together. A host that mounts stapel-profiles
+   (optional here) must also be on `stapel-profiles>=0.24.0`, which claims
+   avatars.
+3. Migrate.
+4. `manage.py cdn_claims_sync`, in every service that holds claim models.
+5. Run it again: it must report `added: 0`. A run that prints `unmeasured`
+   (`cdn.refs_sync` not reachable) proves nothing.
+6. `manage.py cdn_claims_audit`: no hits except fields you exempt by name
+   (`CDN_EXEMPT_FIELDS` / `STAPEL_CDN_CLAIMS["EXEMPT_FIELDS"]`). It reads the
+   most recent 500 rows per model; raise `--sample` to cover older data.
+7. Only then restore the sweep.
+8. Schedule the claims reconcile (`get_cdn_claims_beat_schedule()`, see
+   `MODULE.md`, "Host actions this composite does not take").
+
+`manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` is informational:
+freshly abandoned uploads are normally listed. If you stopped the collector by
+raising the TTL, the raised value applies to this probe too.
 
 ## [0.11.1] — 2026-10-22
 

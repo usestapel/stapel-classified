@@ -92,6 +92,7 @@ contribute only the `v1/` segment and belong under `<mod>/api/`, while
 | `STAPEL_SEARCH["BACKEND"]` | defaults to Postgres; name `naive` or `meili` if that is not your engine |
 | `STAPEL_LISTINGS["BASE_CURRENCY"]` | default `USD` — set your currency |
 | `STAPEL_GEO[...]` | geocoder provider/keys — see stapel-geo CONFIG.MD |
+| `CELERY_BEAT_SCHEDULE` | **yours** in a hand-written host — schedule the CDN claims reconcile (`get_cdn_claims_beat_schedule()`); `stapel_core.cdn.W001` stays silent when the schedule is empty. See [MODULE.md](MODULE.md), "Host actions this composite does not take". |
 | listing coordinates | lat/lon are LISTING fields (no projection needed) — see stapel-listings |
 
 ## Glue
